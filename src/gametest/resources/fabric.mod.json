@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "area-miner-test",
+  "version": "1.0.0",
+  "name": "Area Miner Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["neko.areaminer.AreaMinerTest"]
+  }
+}

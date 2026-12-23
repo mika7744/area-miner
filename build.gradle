@@ -1,0 +1,132 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+base {
+	archivesName = "area-miner"
+}
+
+repositories {
+	// Baritone is only published as GitHub release files, so read them from there.
+	exclusiveContent {
+		forRepository {
+			ivy {
+				name = 'BaritoneReleases'
+				url = 'https://github.com/cabaletta/baritone/releases/download'
+				patternLayout { artifact 'v[revision]/[artifact]-[revision].[ext]' }
+				metadataSources { artifact() }
+			}
+		}
+		filter { includeGroup 'cabaletta' }
+	}
+	exclusiveContent {
+		forRepository { maven { url = 'https://babbaj.github.io/maven/' } }
+		filter { includeGroup 'dev.babbaj' }
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = 'area-miner-test'
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+// The in-game tests, split into groups that can run side by side:
+// gradlew runTestA runTestB ...   (add -Ponly=flat,lava to choose scenarios, -Ptrace=true for details)
+def testGroups = [
+	A: 'flat,controls,full,worn',
+	B: 'lava',
+	C: 'mobs,hungry',
+	D: 'creeper,skeleton,weak',
+	E: 'hole,gravel,nofiller',
+	F: 'water,thinfloor,buried',
+	G: 'nocollect,builds',
+	H: 'gap,lavalake,noblocks,settings',
+	I: 'ravine,diagonal,upward',
+	J: 'falldamage,rescue',
+	K: 'trident,lan,totem',
+	L: 'dedicated',
+	M: 'protected'
+]
+loom {
+	runs {
+		testGroups.each { group, scenarios ->
+			"test${group}" {
+				inherit clientGameTest
+				runDir "build/run/test${group}"
+				vmArgs '-Xmx1200M', "-Dareaminer.scenarios=${findProperty('only') ?: scenarios}",
+						"-Dareaminer.pace=${findProperty('pace') ?: 15}", "-Dareaminer.trace=${findProperty('trace') ?: false}"
+			}
+		}
+	}
+}
+
+tasks.named('runTestL') {
+	// The dedicated test server refuses to start without an accepted EULA in its own folder.
+	def eula = layout.buildDirectory.file('run/testL/eula.txt').get().asFile
+	doFirst {
+		eula.parentFile.mkdirs()
+		eula.text = 'eula=true'
+	}
+}
+
+// gradlew prodTest: the release jar, with its nested Baritone, in a client outside the development setup.
+def gametestJar = tasks.register('gametestJar', Jar) {
+	from sourceSets.gametest.output
+	archiveClassifier = 'gametest-dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = gametestJar.flatMap { it.archiveFile }
+	classpath.from(sourceSets.gametest.compileClasspath)
+	archiveClassifier = 'gametest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+	addNestedDependencies = false
+}
+tasks.register('prodTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from(tasks.named('remapGametestJar'))
+	runDir = layout.buildDirectory.dir('run/prod')
+	jvmArgs.addAll('-Xmx1200M', '-Dfabric.client.gametest', "-Dareaminer.scenarios=${findProperty('only') ?: 'gap,settings,totem'}")
+}
+
+dependencies {
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Shipped unmodified inside our jar (LGPL-3.0, see THIRD_PARTY.md).
+	modImplementation "cabaletta:baritone-api-fabric:${project.baritone_version}"
+	// Nested inside Baritone's jar; only development runs need it spelled out.
+	localRuntime 'dev.babbaj:nether-pathfinder:1.6'
+	include "cabaletta:baritone-api-fabric:${project.baritone_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	from(['LICENSE', 'COPYING.GPL', 'THIRD_PARTY.md'])
+}

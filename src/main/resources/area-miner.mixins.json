@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "neko.areaminer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ClientLevelAccessor", "ClientPacketListenerMixin", "MinecraftMixin", "MultiPlayerGameModeMixin", "PredictionAccessor", "TridentItemMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

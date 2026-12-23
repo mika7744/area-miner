@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "area-miner",
+  "version": "${version}",
+  "name": "Area Miner",
+  "description": "Select an area and your player clears it by itself, safely.",
+  "authors": ["neko aka 3jjq"],
+  "contact": {},
+  "license": "LGPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["neko.areaminer.AreaMinerClient"]
+  },
+  "mixins": ["area-miner.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "baritone": ">=1.17.0"
+  }
+}
