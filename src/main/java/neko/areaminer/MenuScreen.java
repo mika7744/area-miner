@@ -273,7 +273,7 @@ public final class MenuScreen extends Screen {
 					? "Always Trident: a Riptide trident launches you anywhere, without water or rain. Boost: how strong every Riptide launch is. A strong launch can end in a deadly fall."
 					: "This is not your own world. A server without anti-cheat accepts up to about x2.5 with Riptide III and pulls you back above that. Many servers ban for this, so check the rules first. A launch can end in a deadly fall.");
 			case SAFETY -> note(g, 167, (TridentTweaks.isHosting() ? "No Fall Damage: falls do not hurt you in this world."
-					: "No Fall Damage: on this server, a water bucket or a scaffold block is used to land. Carry a water bucket.")
+					: "No Fall Damage: works on servers without anti-cheat. Others may kick or ban for it.")
 					+ " Low health: leaves when a hit takes you to that many hearts. A fall height above 3 lets the miner take drops that hurt.");
 		}
 		g.pose().popMatrix();

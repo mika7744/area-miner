@@ -35,8 +35,8 @@ Made by **neko aka 3jjq**.
 **Extras that work without the miner**
 - **Always Trident** and **Trident Boost** (x1.0 to x10.0): Riptide without water, and stronger. Made for
   your own worlds; other servers may reject it (see below).
-- **No Fall Damage**: in singleplayer and LAN worlds you host, falls do not hurt you. On other servers it lands you
-  with a water bucket, or with a scaffold block next to a wall.
+- **No Fall Damage** (off by default): falls do not hurt you, in your own worlds and on servers without anti-cheat.
+  It only protects the player who has the mod and has switched it on.
 - **Tool Break Protection** (on by default): stops you from mining when the tool in your hand has 8 uses left.
 - **Leave at Low Health**: set a number of hearts (0.5 to 9.5). When a hit takes you to that or below, you disconnect
   and see when and where. Joining again with low health is fine; only the next hit counts.
@@ -87,8 +87,9 @@ Settings are stored in `config/area-miner.json`.
 - After it stops or finishes, nobody protects your player any more.
 - On servers you do not host, only your own client knows about the trident options. A vanilla server accepts up to
   about x2.5 with Riptide III and pulls you back above that. Anti-cheats will notice it, and many servers ban for it.
-- On other servers, No Fall Damage needs a water bucket in the inventory (or a wall and a scaffold block). It does
-  not work in the Nether without a wall, and falls of more than about 100 blocks can be too fast for it.
+- On other servers, No Fall Damage reports to the server that you are on the ground while you fall. Anti-cheats
+  detect that and many servers ban for it. It does not cover elytra crashes, falls while riding, or a launch straight
+  down. On your own server, `/gamerule fall_damage false` is the safer choice and protects everyone.
 - With the free camera on, movement keys do not stop the miner. Use End, or press V first. The camera can look into
   the ground, which many servers treat as cheating.
 - Leave at Low Health cannot help against a single hit that kills you outright.

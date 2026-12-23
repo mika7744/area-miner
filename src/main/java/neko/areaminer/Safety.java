@@ -47,10 +47,10 @@ public final class Safety {
 	private Safety() {
 	}
 
-	/** In worlds this client hosts, falls can simply be switched off. Other servers decide that themselves. */
+	/** The No Fall Damage option. Hosted worlds skip the damage; for other servers see LocalPlayerMixin. */
 	public static boolean ignoresFalls(Player player) {
-		return Config.get().noFallDamage && TridentTweaks.isHosting()
-				&& player.getUUID().equals(Minecraft.getInstance().getGameProfile().id());
+		return Config.get().noFallDamage && (player == Minecraft.getInstance().player || TridentTweaks.isHosting()
+				&& player.getUUID().equals(Minecraft.getInstance().getGameProfile().id()));
 	}
 
 	/** Damage a fall from this height would deal to the player now, after enchantments and effects. */

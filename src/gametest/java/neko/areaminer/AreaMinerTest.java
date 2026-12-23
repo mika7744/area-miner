@@ -924,19 +924,22 @@ public final class AreaMinerTest implements FabricClientGameTest {
 			cmd("clear @p");
 			Config.get().alwaysTrident = false;
 			Config.get().noFallDamage = true;
-			kit(PICKAXE, "water_bucket");
-			for (int height : new int[]{10, 30, 58, 90}) {
+			cmd("gamemode survival @p");
+			for (int height : new int[]{3, 4, 5, 8, 10, 30, 58, 90, 200}) {
 				tp(9, 61, 9);
 				tick(12);
 				lowestHealth = 20;
 				cmd("tp @p 9.5 " + (61 + height) + " 9.5");
-				tick(110);
+				tick(height < 60 ? 60 : 130);
 				log("  dedicated fall from " + height + ": lowest health " + lowestHealth);
-				check(client.player.isAlive() && lowestHealth >= 20, "the water bucket catches a fall from " + height + ": " + lowestHealth);
-				check(count("water_bucket") == 1, "took the water back after " + height);
-				check(client.player.getMainHandItem().getItem().toString().contains("pickaxe"), "back to the pickaxe");
+				check(client.player.onGround() && client.player.isAlive() && lowestHealth >= 20, "no damage from " + height + ": " + lowestHealth);
 			}
 			Config.get().noFallDamage = false;
+			cmd("tp @p 9.5 71 9.5");
+			tick(40);
+			check(lowestHealth < 20, "the same fall hurts while the option is off: " + lowestHealth);
+			cmd("effect give @p instant_health 1 10 true");
+			tick(5);
 			Config.get().leaveOnTotemPop = true;
 			popTotem();
 			expectLeft();
