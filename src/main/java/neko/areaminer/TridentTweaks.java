@@ -4,20 +4,21 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Riptide without water, and with a stronger launch. Only in worlds this client hosts: there both the
- * client and the integrated server run this code, so they always agree on the movement.
+ * Riptide without water, and with a stronger launch. In worlds this client hosts, the integrated server
+ * runs this code too, so both sides agree. Other servers only see the movement and may reject it.
  */
 public final class TridentTweaks {
 	private TridentTweaks() {
 	}
 
-	public static boolean isAvailable() {
+	static boolean isHosting() {
 		return Minecraft.getInstance().hasSingleplayerServer();
 	}
 
 	private static boolean appliesTo(Player player) {
 		// Guests on a LAN world do not run this code, so changing them would only make them rubber-band.
-		return isAvailable() && player.getUUID().equals(Minecraft.getInstance().getGameProfile().id());
+		return player == Minecraft.getInstance().player
+				|| isHosting() && player.getUUID().equals(Minecraft.getInstance().getGameProfile().id());
 	}
 
 	public static boolean ignoresWater(Player player) {

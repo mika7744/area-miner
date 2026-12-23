@@ -31,8 +31,8 @@ Made by **neko aka 3jjq**.
 - Never attacks players, pets, villagers or passive mobs.
 
 **Extras that work without the miner**
-- **Always Trident** and **Trident Boost** (x1.0 to x10.0): Riptide without water, and stronger. Only in
-  singleplayer and LAN worlds you host.
+- **Always Trident** and **Trident Boost** (x1.0 to x10.0): Riptide without water, and stronger. Made for
+  your own worlds; other servers may reject it (see below).
 - **Leave on Totem Pop**: disconnects at once when your own Totem of Undying is used, and shows when and where.
 
 ## Requirements
@@ -77,6 +77,8 @@ Settings are stored in `config/area-miner.json`.
 - Lakes need enough scaffold blocks. Large bodies of water take a long time.
 - It fights in melee only. It does not use bows or shields, and runs from the Warden and the Wither.
 - After it stops or finishes, nobody protects your player any more.
+- On servers you do not host, only your own client knows about the trident options. A vanilla server accepts up to
+  about x2.5 with Riptide III and pulls you back above that. Anti-cheats will notice it, and many servers ban for it.
 - A strong Trident Boost can throw you high enough to die from the fall.
 - While the mod is installed, chat messages starting with `#` are Baritone commands.
 

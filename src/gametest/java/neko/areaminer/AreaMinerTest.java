@@ -670,8 +670,9 @@ public final class AreaMinerTest implements FabricClientGameTest {
 			fastest = Math.max(fastest, client.player.getDeltaMovement().y);
 		}
 		Vec3 last = serverPosition();
-		check(fastest < 0.5 || last.y - before > fastest, "the server moved too: " + before + " to " + last.y);
-		check(last.distanceTo(client.player.position()) < 8 + fastest * 2, "client and server agree: " + last + " / " + client.player.position());
+		boolean hosted = dedicatedServer == null; // other servers may reject a launch
+		check(!hosted || fastest < 0.5 || last.y - before > fastest, "the server moved too: " + before + " to " + last.y);
+		check(!hosted || last.distanceTo(client.player.position()) < 8 + fastest * 2, "client and server agree: " + last + " / " + client.player.position());
 		return fastest;
 	}
 
@@ -775,7 +776,7 @@ public final class AreaMinerTest implements FabricClientGameTest {
 		context.setScreen(net.minecraft.client.gui.screens.TitleScreen::new); // where the harness expects a test to end
 	}
 
-	/** Somebody else's server: the trident options stay off, leaving on a totem pop works. */
+	/** Somebody else's server, which does not run the mod. */
 	private void dedicated() {
 		java.util.Properties properties = new java.util.Properties();
 		properties.setProperty("online-mode", "false");
@@ -794,17 +795,20 @@ public final class AreaMinerTest implements FabricClientGameTest {
 			assertCleared();
 			cmd("difficulty normal");
 			Config.get().alwaysTrident = true;
-			Config.get().tridentBoost = 10;
-			check(launch() < 0.2, "always trident is off on other servers");
-			cmd("item replace entity @p weapon.mainhand with trident[enchantments={riptide:3}]");
-			cmd("fill 0 61 0 0 62 0 water");
-			tick(10);
-			double wet = launchHere();
-			check(wet > 0.5 && wet < 4, "a normal launch in water is not boosted: " + wet);
+			for (double boost : new double[]{1, 2, 2.5, 3, 10, 1}) {
+				Config.get().tridentBoost = boost;
+				double speed = launch();
+				double height = serverPosition().y - 61;
+				log("  dedicated x" + boost + ": client speed " + speed + ", height on the server " + height);
+				check(boost > 2.5 || height > 5 * boost, "the server accepts x" + boost + ": " + height);
+			}
+			Config.get().alwaysTrident = false;
+			check(launch() < 0.2, "nothing happens on dry land while the option is off");
+			Config.get().alwaysTrident = true;
 			context.setScreen(MenuScreen::new);
 			context.clickScreenButton("Trident");
 			tick(3);
-			context.takeScreenshot("trident-disabled");
+			context.takeScreenshot("trident-server");
 			context.clickScreenButton("Miner");
 			context.setScreen(() -> null);
 			Config.get().leaveOnTotemPop = true;

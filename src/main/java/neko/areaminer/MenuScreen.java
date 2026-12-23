@@ -108,10 +108,10 @@ public final class MenuScreen extends Screen {
 	}
 
 	private void initTrident() {
-		toggle(0, 46, INNER, "Always Trident", () -> config.alwaysTrident, v -> config.alwaysTrident = v, TridentTweaks::isAvailable);
+		toggle(0, 46, INNER, "Always Trident", () -> config.alwaysTrident, v -> config.alwaysTrident = v, () -> true);
 		slider(70, (config.tridentBoost - 1) / (Config.MAX_BOOST - 1),
 				v -> config.tridentBoost = Math.round((1 + v * (Config.MAX_BOOST - 1)) * 10) / 10.0,
-				v -> String.format(Locale.ROOT, "Trident Boost: x%.1f", config.tridentBoost), TridentTweaks.isAvailable());
+				v -> String.format(Locale.ROOT, "Trident Boost: x%.1f", config.tridentBoost), true);
 	}
 
 	private void initSafety() {
@@ -264,9 +264,9 @@ public final class MenuScreen extends Screen {
 			case MINER -> drawStatus(g);
 			case PROTECTED -> drawList(g, config.protectedBlocks);
 			case SCAFFOLD -> drawList(g, config.scaffoldBlocks);
-			case TRIDENT -> note(g, 98, TridentTweaks.isAvailable()
+			case TRIDENT -> note(g, 98, TridentTweaks.isHosting()
 					? "Always Trident: a Riptide trident launches you anywhere, without water or rain. Boost: how strong every Riptide launch is. A strong launch can end in a deadly fall."
-					: "Not available here. The trident options only work in singleplayer and in LAN worlds you host yourself.");
+					: "This is not your own world. A server without anti-cheat accepts up to about x2.5 with Riptide III and pulls you back above that. Many servers ban for this, so check the rules first. A launch can end in a deadly fall.");
 			case SAFETY -> note(g, 98, "Up to 3 blocks, the miner never takes fall damage. Higher values allow drops that hurt, but always leave at least 5 hearts. Leave on Totem Pop disconnects you when your own totem is used, on any server.");
 		}
 		g.pose().popMatrix();
