@@ -47,8 +47,9 @@ def testGroups = [
 	G: 'nocollect,builds',
 	H: 'gap,lavalake,noblocks,settings',
 	I: 'ravine,diagonal,upward',
-	J: 'falldamage,rescue',
+	J: 'falldamage,rescue,nofall,toolbreak',
 	K: 'trident,lan,totem',
+	N: 'freecam,lowhealth',
 	L: 'dedicated',
 	M: 'protected'
 ]
@@ -90,7 +91,7 @@ tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
 tasks.register('prodTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	mods.from(tasks.named('remapGametestJar'))
 	runDir = layout.buildDirectory.dir('run/prod')
-	jvmArgs.addAll('-Xmx1200M', '-Dfabric.client.gametest', "-Dareaminer.scenarios=${findProperty('only') ?: 'gap,settings,totem'}")
+	jvmArgs.addAll('-Xmx1200M', '-Dfabric.client.gametest', "-Dareaminer.scenarios=${findProperty('only') ?: 'gap,settings,nofall,toolbreak,freecam,lowhealth'}")
 }
 
 dependencies {

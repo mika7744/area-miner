@@ -7,7 +7,6 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -83,6 +82,8 @@ public final class Miner {
 	private boolean eating;
 	private int rescueTicks;
 	private boolean waterPlaced;
+	private int slotBeforeRescue = Inv.NONE;
+	private float pitchBeforeRescue;
 	private int cooldown;
 	private int cursorY;
 	private int highestFeet;
@@ -310,6 +311,7 @@ public final class Miner {
 			level = null;
 		}
 		if (state == State.IDLE || state == State.PAUSED || mc.player == null || mc.isPaused()) {
+			rescueWhileIdle(mc);
 			return;
 		}
 		LocalPlayer player = mc.player;
@@ -317,7 +319,7 @@ public final class Miner {
 			stop("Stopped: you died.");
 			return;
 		}
-		if (isManualInput(mc.options)) {
+		if (!Freecam.ownsKeys() && Freecam.isMoveKeyDown(mc.options)) {
 			pause("Paused: you took control. Press Start to resume.");
 			return;
 		}
@@ -336,11 +338,6 @@ public final class Miner {
 		if (!breaking) {
 			mc.gameMode.stopDestroyBlock();
 		}
-	}
-
-	private static boolean isManualInput(Options o) {
-		return o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown()
-				|| o.keyJump.isDown() || o.keyShift.isDown();
 	}
 
 	void lookAt(Vec3 point) {
@@ -399,9 +396,32 @@ public final class Miner {
 		return false;
 	}
 
+	/** The No Fall Damage option on servers that decide about damage themselves. */
+	private void rescueWhileIdle(Minecraft mc) {
+		LocalPlayer player = mc.player;
+		if (player == null || mc.isPaused() || !player.isAlive() || player.isPassenger() || !Config.get().noFallDamage) {
+			slotBeforeRescue = Inv.NONE;
+			waterPlaced = false;
+			return;
+		}
+		int slot = player.getInventory().getSelectedSlot();
+		float pitch = player.getXRot();
+		if (breakFall(mc)) {
+			if (slotBeforeRescue == Inv.NONE) {
+				slotBeforeRescue = slot;
+				pitchBeforeRescue = pitch;
+			}
+		} else if (slotBeforeRescue != Inv.NONE) {
+			player.getInventory().setSelectedSlot(slotBeforeRescue);
+			player.setXRot(pitchBeforeRescue);
+			slotBeforeRescue = Inv.NONE;
+		}
+	}
+
 	/** Tries to survive a fall that would hurt: water bucket first, then a block to land on early. */
 	private boolean breakFall(Minecraft mc) {
 		LocalPlayer player = mc.player;
+		Level level = mc.level;
 		if (waterPlaced) {
 			// Take the water back once it has done its job.
 			int empty = Inv.find(player, Items.BUCKET);
@@ -409,7 +429,7 @@ public final class Miner {
 				player.setXRot(90);
 				mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
 			}
-			waterPlaced = player.isInWater() && rescueTicks++ < 20;
+			waterPlaced = (player.isInWater() || !player.onGround()) && rescueTicks++ < 20;
 			return waterPlaced;
 		}
 		rescueTicks = 0;
@@ -426,9 +446,11 @@ public final class Miner {
 				|| Safety.fallDamage(player, player.fallDistance + left) <= 0)) {
 			return false;
 		}
-		halt();
-		job = null;
-		action = "Breaking the fall";
+		if (state == State.RUNNING || state == State.STOPPING) {
+			halt();
+			job = null;
+			action = "Breaking the fall";
+		}
 		player.setXRot(90);
 		int bucket = Inv.find(player, Items.WATER_BUCKET);
 		boolean waterWorks = bucket != Inv.NONE && !miss

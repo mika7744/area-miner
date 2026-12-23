@@ -94,16 +94,16 @@ public final class MenuScreen extends Screen {
 	}
 
 	private void initMiner() {
-		int half = (INNER - 6) / 2;
 		int third = (INNER - 12) / 3;
-		add(0, 46, half, "Set Corner 1", () -> setCorner(true), () -> !isWorking());
-		add(half + 6, 46, half, "Set Corner 2", () -> setCorner(false), () -> !isWorking());
+		add(0, 46, 78, "Set Corner 1", () -> setCorner(true), () -> !isWorking());
+		add(82, 46, 78, "Set Corner 2", () -> setCorner(false), () -> !isWorking());
+		add(164, 46, INNER - 164, "Clear Selection", this::clear, () -> miner.selection.corner1 != null || miner.selection.corner2 != null);
 		add(0, 70, third, "Start", () -> miner.start(minecraft), () -> miner.selection.isComplete() && !isWorking());
 		add(third + 6, 70, third, "Pause", () -> miner.pause("Paused. Press Start to resume."), this::isWorking);
 		add(2 * (third + 6), 70, third, "Stop", () -> miner.stop("Stopped."), () -> miner.state() != Miner.State.IDLE);
-		add(0, 94, 86, "Clear Selection", this::clear, () -> miner.selection.corner1 != null || miner.selection.corner2 != null);
-		toggle(92, 94, 104, "Collect Blocks", () -> config.collectBlocks, v -> config.collectBlocks = v, () -> true);
-		add(202, 94, INNER - 202, "Scaffold", () -> open(Tab.SCAFFOLD), () -> true);
+		toggle(0, 94, 102, "Collect Blocks", () -> config.collectBlocks, v -> config.collectBlocks = v, () -> true);
+		toggle(105, 94, 98, "Free Camera", () -> config.freeCamera, v -> config.freeCamera = v, () -> true);
+		add(206, 94, INNER - 206, "Scaffold", () -> open(Tab.SCAFFOLD), () -> true);
 		countBlocks();
 	}
 
@@ -119,6 +119,11 @@ public final class MenuScreen extends Screen {
 				v -> config.maxFallHeight = 1 + (int) Math.round(v * (Config.MAX_FALL_LIMIT - 1)),
 				v -> "Max Safe Fall Height: " + config.maxFallHeight + (config.maxFallHeight == 1 ? " block" : " blocks"), true);
 		toggle(0, 70, INNER, "Leave on Totem Pop", () -> config.leaveOnTotemPop, v -> config.leaveOnTotemPop = v, () -> true);
+		toggle(0, 94, INNER, "No Fall Damage", () -> config.noFallDamage, v -> config.noFallDamage = v, () -> true);
+		toggle(0, 118, INNER, "Tool Break Protection", () -> config.protectTools, v -> config.protectTools = v, () -> true);
+		slider(142, config.leaveAtHearts / Config.MAX_LEAVE_HEARTS,
+				v -> config.leaveAtHearts = Math.round(v * Config.MAX_LEAVE_HEARTS * 2) / 2.0,
+				v -> "Leave at Low Health: " + (config.leaveAtHearts == 0 ? "OFF" : String.format(Locale.ROOT, "%.1f hearts", config.leaveAtHearts)), true);
 	}
 
 	/** An editable list of block ids: remove buttons, paging and an input field. */
@@ -267,7 +272,9 @@ public final class MenuScreen extends Screen {
 			case TRIDENT -> note(g, 98, TridentTweaks.isHosting()
 					? "Always Trident: a Riptide trident launches you anywhere, without water or rain. Boost: how strong every Riptide launch is. A strong launch can end in a deadly fall."
 					: "This is not your own world. A server without anti-cheat accepts up to about x2.5 with Riptide III and pulls you back above that. Many servers ban for this, so check the rules first. A launch can end in a deadly fall.");
-			case SAFETY -> note(g, 98, "Up to 3 blocks, the miner never takes fall damage. Higher values allow drops that hurt, but always leave at least 5 hearts. Leave on Totem Pop disconnects you when your own totem is used, on any server.");
+			case SAFETY -> note(g, 167, (TridentTweaks.isHosting() ? "No Fall Damage: falls do not hurt you in this world."
+					: "No Fall Damage: on this server, a water bucket or a scaffold block is used to land. Carry a water bucket.")
+					+ " Low health: leaves when a hit takes you to that many hearts. A fall height above 3 lets the miner take drops that hurt.");
 		}
 		g.pose().popMatrix();
 	}
@@ -322,7 +329,7 @@ public final class MenuScreen extends Screen {
 		int barY = y + 75;
 		g.fill(left + 12, barY, left + 12 + INNER, barY + 6, 0xFF232A38);
 		g.fillGradient(left + 12, barY, left + 12 + (int) (INNER * miner.progress()), barY + 6, ACCENT, ACCENT_2);
-		String footer = miner.lastMessage().isEmpty() ? "Moving yourself always takes back control." : miner.lastMessage();
+		String footer = miner.lastMessage().isEmpty() ? config.freeCamera ? "Movement keys fly the camera. End stops the miner." : "Moving yourself always takes back control." : miner.lastMessage();
 		g.drawString(font, font.plainSubstrByWidth(percent(miner.progress()) + "  " + footer, INNER), left + 12, barY + 12, GRAY, false);
 	}
 

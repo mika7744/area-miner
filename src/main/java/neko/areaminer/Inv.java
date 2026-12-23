@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Everything that picks or moves items. Slots are main-inventory indices 0-35 (0-8 is the hotbar). */
-final class Inv {
+public final class Inv {
 	/** Tools and weapons are never used below this many remaining uses. */
 	static final int MIN_DURABILITY = 8;
 	static final int NONE = -1;
@@ -37,6 +37,13 @@ final class Inv {
 
 	static boolean isWornOut(ItemStack stack) {
 		return stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= MIN_DURABILITY;
+	}
+
+	/** True if mining this block has to wait because the tool in hand would soon break. */
+	public static boolean mustSpareTool(LocalPlayer player, BlockState state) {
+		ItemStack tool = player.getMainHandItem();
+		return Config.get().protectTools && !player.getAbilities().instabuild && tool.has(DataComponents.TOOL)
+				&& isWornOut(tool) && state.getDestroySpeed(player.level(), player.blockPosition()) != 0;
 	}
 
 	/** Slot of the fastest usable tool that makes the block drop its items, or NONE if there is none. */

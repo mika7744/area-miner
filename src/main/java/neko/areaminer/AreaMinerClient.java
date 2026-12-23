@@ -35,11 +35,14 @@ public final class AreaMinerClient implements ClientModInitializer {
 
 	public static final KeyMapping PROTECT_KEY =
 			new KeyMapping("key.area-miner.protect", InputConstants.KEY_B, CATEGORY);
+	public static final KeyMapping FREECAM_KEY =
+			new KeyMapping("key.area-miner.freecam", InputConstants.KEY_V, CATEGORY);
 	private static final int MAX_HIGHLIGHTS = 200;
 
 	@Override
 	public void onInitializeClient() {
 		KeyBindingHelper.registerKeyBinding(PROTECT_KEY);
+		KeyBindingHelper.registerKeyBinding(FREECAM_KEY);
 		KeyBindingHelper.registerKeyBinding(MENU_KEY);
 		KeyBindingHelper.registerKeyBinding(STOP_KEY);
 		// Without this, bundled Baritone treats plain chat messages such as "stop" as commands.
@@ -70,6 +73,15 @@ public final class AreaMinerClient implements ClientModInitializer {
 		while (PROTECT_KEY.consumeClick()) {
 			protectTarget(mc);
 		}
+		while (FREECAM_KEY.consumeClick()) {
+			Config config = Config.get();
+			config.freeCamera = !config.freeCamera;
+			config.save();
+			if (mc.player != null) {
+				mc.player.displayClientMessage(Component.literal("Free camera while mining: " + (config.freeCamera ? "ON" : "OFF")), true);
+			}
+		}
+		Freecam.tick(mc);
 		MINER.tick(mc);
 		if (mc.level != null) {
 			drawSelection(MINER.selection);

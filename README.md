@@ -8,6 +8,8 @@ Made by **neko aka 3jjq**.
 ## Features
 
 **Mining**
+- **Free Camera** (off by default): watch from above while it mines. The movement keys, jump, sneak, sprint and the
+  mouse fly the camera, up to 64 blocks away. The view returns to your player when mining ends.
 - Two corners, a 3D box that is visible through blocks, and live progress.
 - Clears from top to bottom with the best tool in your inventory. Tools are put away before they break.
 - **Collect Blocks** switch. On: picks up drops and stops safely when the inventory is full. Off: only mines.
@@ -33,6 +35,11 @@ Made by **neko aka 3jjq**.
 **Extras that work without the miner**
 - **Always Trident** and **Trident Boost** (x1.0 to x10.0): Riptide without water, and stronger. Made for
   your own worlds; other servers may reject it (see below).
+- **No Fall Damage**: in singleplayer and LAN worlds you host, falls do not hurt you. On other servers it lands you
+  with a water bucket, or with a scaffold block next to a wall.
+- **Tool Break Protection** (on by default): stops you from mining when the tool in your hand has 8 uses left.
+- **Leave at Low Health**: set a number of hearts (0.5 to 9.5). When a hit takes you to that or below, you disconnect
+  and see when and where. Joining again with low health is fine; only the next hit counts.
 - **Leave on Totem Pop**: disconnects at once when your own Totem of Undying is used, and shows when and where.
 
 ## Requirements
@@ -55,7 +62,8 @@ Baritone is included. You do not need to install it.
 | Right Shift | Open the menu |
 | End | Stop at once |
 | B | Protect the kind of block you look at (press again to undo) |
-| Any movement key | Pause and take back control |
+| V | Free camera on or off |
+| Any movement key | Pause and take back control (with the free camera on: fly the camera) |
 
 All keys except movement can be changed under Options > Controls > Area Miner.
 
@@ -79,6 +87,12 @@ Settings are stored in `config/area-miner.json`.
 - After it stops or finishes, nobody protects your player any more.
 - On servers you do not host, only your own client knows about the trident options. A vanilla server accepts up to
   about x2.5 with Riptide III and pulls you back above that. Anti-cheats will notice it, and many servers ban for it.
+- On other servers, No Fall Damage needs a water bucket in the inventory (or a wall and a scaffold block). It does
+  not work in the Nether without a wall, and falls of more than about 100 blocks can be too fast for it.
+- With the free camera on, movement keys do not stop the miner. Use End, or press V first. The camera can look into
+  the ground, which many servers treat as cheating.
+- Leave at Low Health cannot help against a single hit that kills you outright.
+- Tool Break Protection covers mining, not fighting.
 - A strong Trident Boost can throw you high enough to die from the fall.
 - While the mod is installed, chat messages starting with `#` are Baritone commands.
 

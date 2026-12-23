@@ -2,5 +2,6 @@
   "key.category.area-miner.main": "Area Miner",
   "key.area-miner.menu": "Open Menu",
   "key.area-miner.stop": "Stop Mining",
-  "key.area-miner.protect": "Protect This Block"
+  "key.area-miner.protect": "Protect This Block",
+  "key.area-miner.freecam": "Free Camera On/Off"
 }

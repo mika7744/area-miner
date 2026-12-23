@@ -29,6 +29,7 @@ import java.util.Set;
 public final class Config {
 	public static final double MAX_BOOST = 10;
 	public static final int MAX_FALL_LIMIT = 20;
+	public static final double MAX_LEAVE_HEARTS = 9.5;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("Area Miner");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -41,6 +42,11 @@ public final class Config {
 	public boolean alwaysTrident = false;
 	public double tridentBoost = 1;
 	public boolean leaveOnTotemPop = false;
+	/** 0 is off. */
+	public double leaveAtHearts = 0;
+	public boolean noFallDamage = false;
+	public boolean freeCamera = false;
+	public boolean protectTools = true;
 	public List<String> scaffoldBlocks = new ArrayList<>(List.of("minecraft:cobblestone", "minecraft:dirt",
 			"minecraft:netherrack", "minecraft:cobbled_deepslate"));
 	public List<String> protectedBlocks = new ArrayList<>(List.of(
@@ -89,6 +95,7 @@ public final class Config {
 		scaffoldBlocks.removeIf(s -> !isValidEntry(s, true));
 		protectedBlocks.removeIf(s -> !isValidEntry(s, false));
 		maxFallHeight = Math.clamp(maxFallHeight, 1, MAX_FALL_LIMIT);
+		leaveAtHearts = Double.isFinite(leaveAtHearts) ? Math.clamp(leaveAtHearts, 0, MAX_LEAVE_HEARTS) : 0;
 		tridentBoost = Double.isFinite(tridentBoost) ? Math.clamp(tridentBoost, 1, MAX_BOOST) : 1;
 	}
 

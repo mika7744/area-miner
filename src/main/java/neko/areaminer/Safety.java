@@ -2,6 +2,8 @@ package neko.areaminer;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -30,7 +32,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /** Read-only questions about the world: is it safe to break, stand, fall or place here? */
-final class Safety {
+public final class Safety {
 	/** Deepest drop allowed right now. Kept up to date by {@link #updateMaxFall}. */
 	static volatile int maxFall = 3;
 	static final double EYE_HEIGHT = 1.62;
@@ -45,9 +47,15 @@ final class Safety {
 	private Safety() {
 	}
 
+	/** In worlds this client hosts, falls can simply be switched off. Other servers decide that themselves. */
+	public static boolean ignoresFalls(Player player) {
+		return Config.get().noFallDamage && TridentTweaks.isHosting()
+				&& player.getUUID().equals(Minecraft.getInstance().getGameProfile().id());
+	}
+
 	/** Damage a fall from this height would deal to the player now, after enchantments and effects. */
 	static float fallDamage(LocalPlayer player, double height) {
-		if (player.hasEffect(MobEffects.SLOW_FALLING) || player.getAbilities().invulnerable) {
+		if (player.hasEffect(MobEffects.SLOW_FALLING) || player.getAbilities().invulnerable || ignoresFalls(player)) {
 			return 0;
 		}
 		double damage = Math.floor((height + 1.0E-6 - player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE))

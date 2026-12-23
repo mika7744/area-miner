@@ -74,10 +74,15 @@ public final class AreaMinerTest implements FabricClientGameTest {
 		all.put("upward", this::upward);
 		all.put("falldamage", this::fallDamage);
 		all.put("rescue", this::rescue);
+		all.put("nofall", this::noFall);
+		all.put("toolbreak", this::toolBreak);
+		all.put("freecam", this::freecam);
 		all.put("trident", this::trident);
 		all.put("settings", this::settings);
 		all.put("lan", this::lan);
-		all.put("totem", this::totem); // ends the world, so it runs last
+		// These end the world, so only one of them can run, and last.
+		all.put("totem", this::totem);
+		all.put("lowhealth", this::lowHealth);
 		String wanted = System.getProperty("areaminer.scenarios", "");
 		List<String> failed = new ArrayList<>();
 		boolean singleplayer = !wanted.equals("dedicated");
@@ -615,6 +620,110 @@ public final class AreaMinerTest implements FabricClientGameTest {
 		check(client.player.isAlive() && lowestHealth >= 14, "a placed block broke the fall, lowest health " + lowestHealth);
 	}
 
+	private void noFall() {
+		cmd("difficulty normal");
+		Config.get().noFallDamage = true;
+		tp(0, 61, 0);
+		tick(12);
+		lowestHealth = 20;
+		cmd("tp @p 0.5 130 0.5");
+		tick(100);
+		check(client.player.onGround() && lowestHealth >= 20, "a 69 block fall does nothing, lowest health " + lowestHealth);
+		Config.get().noFallDamage = false;
+		cmd("tp @p 0.5 71 0.5");
+		tick(40);
+		check(lowestHealth < 20, "falls hurt again while the option is off");
+	}
+
+	private void freecam() {
+		Config.get().freeCamera = true;
+		kit(PICKAXE, SHOVEL);
+		tp(-7, 61, 0);
+		select(-3, 58, -3, 3, 60, 3);
+		start();
+		tick(20);
+		Vec3 camera = context.computeOnClient(mc -> mc.gameRenderer.getMainCamera().position());
+		check(camera.y - client.player.getY() > 5, "starts above the player: " + camera);
+		context.takeScreenshot("freecam-above");
+		context.runOnClient(mc -> Freecam.turn(400, -200));
+		for (var key : List.of(client.options.keyDown, client.options.keyJump)) {
+			context.getInput().holdKey(key);
+		}
+		for (int i = 0; i < 20; i++) {
+			tick(1);
+			check(state() == Miner.State.RUNNING, "movement keys do not stop the miner");
+		}
+		context.getInput().releaseKey(client.options.keyDown);
+		context.getInput().releaseKey(client.options.keyJump);
+		tick(2);
+		Vec3 moved = context.computeOnClient(mc -> mc.gameRenderer.getMainCamera().position());
+		check(moved.distanceTo(camera) > 8, "the camera flies: " + camera + " to " + moved);
+		context.takeScreenshot("freecam-moved");
+		// A key that is still held when mining ends must not move the player.
+		context.getInput().holdKey(client.options.keyUp);
+		for (int i = 0; i < 4000 && state() == Miner.State.RUNNING || state() == Miner.State.STOPPING; i++) {
+			tick(1);
+		}
+		assertCleared();
+		assertUnhurt();
+		tick(2);
+		Vec3 stopped = client.player.position();
+		tick(20);
+		check(client.player.position().distanceTo(stopped) < 0.1, "stays put while the key is still held");
+		check(!Freecam.isActive(), "the view is back at the player");
+		context.getInput().releaseKey(client.options.keyUp);
+		tick(2);
+		context.getInput().holdKeyFor(o -> o.keyUp, 10);
+		check(client.player.position().distanceTo(stopped) > 0.3, "the player walks again");
+	}
+
+	private void lowHealth() {
+		cmd("difficulty normal");
+		tp(0, 61, 0);
+		Config.get().leaveAtHearts = 3.5;
+		cmd("damage @p 10 generic");
+		tick(12);
+		check(client.level != null, "stays with 5 hearts");
+		Config.get().leaveAtHearts = 8;
+		cmd("effect give @p instant_health 1 0 true");
+		tick(12);
+		check(client.level != null, "healing does not count");
+		Config.get().leaveAtHearts = 3.5;
+		cmd("damage @p " + (client.player.getHealth() - 6) + " generic");
+		worldLeft = true;
+		expectLeft();
+	}
+
+	/** Mining by hand, without the miner. */
+	private void toolBreak() {
+		cmd("fill 0 61 2 0 62 4 stone");
+		kit("iron_pickaxe[damage=240]"); // 250 uses: 10 left
+		cmd("gamemode survival @p");
+		cmd("tp @p 0.5 61 0.5 0 0");
+		tick(5);
+		cmd("effect give @p haste 60 200 true");
+		tick(3);
+		mineAhead(20);
+		int left = client.player.getMainHandItem().getMaxDamage() - client.player.getMainHandItem().getDamageValue();
+		check(left == Inv.MIN_DURABILITY, "mined two blocks, then stopped with 8 uses left: " + left);
+		check(!blockAt(new BlockPos(0, 62, 4)).equals("minecraft:air"), "the third block is still there");
+		Config.get().protectTools = false;
+		mineAhead(20);
+		check(blockAt(new BlockPos(0, 62, 4)).equals("minecraft:air"), "mines on while the option is off");
+	}
+
+	/** What holding the attack key does; the key itself only counts while the window has the focus. */
+	private void mineAhead(int ticks) {
+		for (int i = 0; i < ticks; i++) {
+			context.runOnClient(mc -> {
+				if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && !mc.level.getBlockState(hit.getBlockPos()).isAir()) {
+					mc.gameMode.continueDestroyBlock(hit.getBlockPos(), hit.getDirection());
+				}
+			});
+			tick(1);
+		}
+	}
+
 	private void trident() {
 		cmd("difficulty normal");
 		check(launch() < 0.2, "riptide does nothing on dry land while the option is off");
@@ -767,7 +876,7 @@ public final class AreaMinerTest implements FabricClientGameTest {
 		context.waitFor(mc -> mc.level == null && mc.screen instanceof DisconnectedScreen, 200);
 		check(state() == Miner.State.IDLE, "the miner stopped");
 		String text = context.computeOnClient(mc -> mc.screen.getNarrationMessage().getString());
-		check(text.matches("(?s).*Totem of Undying popped at \\d\\d:\\d\\d:\\d\\d, at X -?\\d+, Y -?\\d+, Z -?\\d+.*"), "shows why, when and where: " + text);
+		check(text.matches("(?s).*(Totem of Undying popped|health dropped to [23]\\.\\d hearts) at \\d\\d:\\d\\d:\\d\\d, at X -?\\d+, Y -?\\d+, Z -?\\d+.*"), "shows why, when and where: " + text);
 		for (int i = 0; i < 40; i++) {
 			context.waitTick();
 		}
@@ -811,8 +920,24 @@ public final class AreaMinerTest implements FabricClientGameTest {
 			context.takeScreenshot("trident-server");
 			context.clickScreenButton("Miner");
 			context.setScreen(() -> null);
-			Config.get().leaveOnTotemPop = true;
 			cmd("effect clear @p");
+			cmd("clear @p");
+			Config.get().alwaysTrident = false;
+			Config.get().noFallDamage = true;
+			kit(PICKAXE, "water_bucket");
+			for (int height : new int[]{10, 30, 58, 90}) {
+				tp(9, 61, 9);
+				tick(12);
+				lowestHealth = 20;
+				cmd("tp @p 9.5 " + (61 + height) + " 9.5");
+				tick(110);
+				log("  dedicated fall from " + height + ": lowest health " + lowestHealth);
+				check(client.player.isAlive() && lowestHealth >= 20, "the water bucket catches a fall from " + height + ": " + lowestHealth);
+				check(count("water_bucket") == 1, "took the water back after " + height);
+				check(client.player.getMainHandItem().getItem().toString().contains("pickaxe"), "back to the pickaxe");
+			}
+			Config.get().noFallDamage = false;
+			Config.get().leaveOnTotemPop = true;
 			popTotem();
 			expectLeft();
 		}
@@ -845,6 +970,10 @@ public final class AreaMinerTest implements FabricClientGameTest {
 		c.alwaysTrident = false;
 		c.tridentBoost = 1;
 		c.leaveOnTotemPop = false;
+		c.noFallDamage = false;
+		c.freeCamera = false;
+		c.leaveAtHearts = 0;
+		c.protectTools = true;
 		cmd("gamemode creative @p");
 		cmd("difficulty peaceful");
 		cmd("gamerule spawn_mobs false");
